@@ -1,0 +1,9 @@
+# Environment for the notebooks (training and analysis)
+jupyter
+pandas
+numpy
+matplotlib
+pyyaml
+pillow
+imagehash
+ultralytics
