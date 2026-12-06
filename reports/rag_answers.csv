@@ -1,0 +1,13 @@
+запрос,фильтры,кандидатов,сек,рецепт,ккал,опора на данные,исключения соблюдены,калории в окне,лишних замен отброшено,докупить
+что-нибудь на ужин,{'meal': 'dinner'},3362,15.3,swiss cheese onion pie,479,True,True,True,0,
+хочу суп на обед,"{'meal': 'lunch', 'wish': 'soup'}",884,23.9,wal mart chicken soup,649,True,True,True,0,"garlic, noodles"
+быстрый завтрак минут за 15,"{'meal': 'breakfast', 'max_minutes': 15}",755,11.4,simple cheese toast,472,True,True,True,0,
+"ужин без грибов, побольше белка","{'meal': 'dinner', 'exclude': ['mushroom'], 'wish': 'high protein'}",1618,19.4,thomas keller s favorite roast chicken,488,True,True,True,0,butter
+что-то сладкое,{'wish': 'sweet dessert'},37557,16.8,festive strawberry dessert,148,True,True,True,0,
+салат на обед до 400 калорий,"{'meal': 'lunch', 'max_kcal': 400.0, 'wish': 'salad'}",11862,14.4,tomato salad lots of ways,44,True,True,True,0,
+вегетарианский ужин,"{'meal': 'dinner', 'exclude': ['meat', 'pork', 'beef', 'fish', 'dairy'], 'wish': 'vegetarian'}",703,19.7,simple breaded veggies pasta,558,True,True,True,1,
+ничего не хочу докупать,{'max_missing': 0},5773,19.2,best fluffy twice baked potatoes,388,True,True,True,0,
+мексиканское что-нибудь,{'wish': 'mexican'},18989,14.1,mexican meat filling,492,True,True,True,0,garlic
+перекус до 250 ккал,"{'meal': 'snack', 'max_kcal': 250.0}",823,13.1,custom fruit salad,163,True,True,True,0,
+"рыбу на ужин, без молочки","{'meal': 'dinner', 'exclude': ['milk'], 'wish': 'fish'}",1779,13.1,vermont salmon,497,True,True,True,0,
+"обед за полчаса, не ем свинину","{'meal': 'lunch', 'max_minutes': 30, 'exclude': ['pork']}",240,20.5,szechwan noodles with green onions,569,True,True,True,0,

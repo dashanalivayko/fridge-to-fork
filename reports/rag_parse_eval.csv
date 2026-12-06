@@ -1,0 +1,31 @@
+запрос,JSON ок,попыток,сек,поле meal,поле max_minutes,поле exclude,поле wish,разобрано,поле max_kcal,поле min_protein_g,поле max_missing,всё верно
+"хочу что-то белковое на ужин, без грибов, минут за 30",True,1,2.034451961517334,True,True,True,True,"{'meal': 'dinner', 'max_minutes': 30, 'exclude': ['mushroom'], 'wish': 'high protein'}",,,,True
+лёгкий завтрак до 400 калорий,True,1,1.9138996601104736,True,,,,"{'meal': 'breakfast', 'max_kcal': 400.0, 'wish': 'light'}",True,,,True
+что приготовить на обед? не ем свинину,True,1,1.9607470035552979,True,,True,,"{'meal': 'lunch', 'exclude': ['pork']}",,,,True
+быстрый перекус минут за 10,True,1,1.7823340892791748,True,True,,,"{'meal': 'snack', 'max_minutes': 10}",,,,True
+суп на ужин,True,1,1.811600685119629,True,,,True,"{'meal': 'dinner', 'wish': 'soup'}",,,,True
+хочу итальянскую пасту,True,1,1.7152509689331055,True,,,True,{'wish': 'Italian pasta'},,,,True
+"что-нибудь без молочки, у меня непереносимость лактозы",True,1,1.6564559936523438,,,True,,{'exclude': ['milk']},,,,True
+ужин не больше 600 ккал и чтобы белка было минимум 30 грамм,True,1,1.7873070240020752,True,,,,"{'meal': 'dinner', 'max_kcal': 600.0, 'min_protein_g': 30.0}",True,True,,True
+"ничего не хочу докупать, только из того что есть",True,1,1.580636739730835,,,,,{'max_missing': 0},,,True,True
+можно докупить один продукт,True,1,1.630929946899414,,,,,{'max_missing': 1},,,True,True
+завтрак с яйцами,True,1,1.8719220161437988,True,,,True,"{'meal': 'breakfast', 'wish': 'eggs'}",,,,True
+мексиканское что-нибудь острое,True,1,1.8107891082763672,,,,True,{'wish': 'spicy mexican food'},,,,True
+салат на обед до 300 калорий,True,1,1.8399567604064941,True,,,True,"{'meal': 'lunch', 'max_kcal': 300.0, 'wish': 'salad'}",True,,,True
+что-то сладкое к чаю,True,1,1.799302577972412,,,,True,"{'meal': 'snack', 'wish': 'sweet dessert'}",,,,True
+у меня аллергия на арахис,True,1,0.32573676109313965,,,True,,{'exclude': ['peanut']},,,,True
+"без лука и чеснока, пожалуйста",True,1,0.49797487258911133,,,True,,"{'exclude': ['onion', 'garlic']}",,,,True
+что можно приготовить за полчаса,True,1,1.621159315109253,,True,,,{'max_minutes': 30},,,,True
+"на ужин что-нибудь с курицей, только без сыра",True,1,1.8129606246948242,True,,True,True,"{'meal': 'dinner', 'exclude': ['cheese'], 'wish': 'with chicken'}",,,,True
+вегетарианский обед,True,1,2.371690511703491,True,,,True,"{'meal': 'lunch', 'exclude': ['meat', 'pork', 'beef', 'fish', 'dairy'], 'wish': 'vegetarian'}",,,,True
+"хочу похудеть, что-нибудь лёгкое на ужин",True,1,1.7822065353393555,True,,,,"{'meal': 'dinner', 'wish': 'light dish'}",,,,True
+"азиатское с рисом, быстро, до 20 минут",True,1,1.856879711151123,,True,,True,"{'max_minutes': 20, 'wish': 'Asian with rice'}",,,,True
+"что-то на завтрак, не больше 350 ккал, без яиц",True,1,1.864488124847412,True,,True,,"{'meal': 'breakfast', 'max_kcal': 350.0, 'exclude': ['egg']}",True,,,True
+привет,True,1,1.5266547203063965,True,True,True,True,{},True,,,True
+запеканку на ужин,True,1,1.6726913452148438,True,,,False,"{'meal': 'dinner', 'wish': 'cake'}",,,,False
+смузи,True,1,1.7296199798583984,,,,True,"{'meal': 'snack', 'wish': 'smoothie'}",,,,True
+перекус до 200 ккал,True,1,1.7231309413909912,True,,,,"{'meal': 'snack', 'max_kcal': 200.0}",True,,,True
+"рыбу на обед, не дольше часа",True,1,1.2631618976593018,True,True,,True,"{'meal': 'lunch', 'max_minutes': 60, 'wish': 'fish'}",,,,True
+не ем мясо,True,1,0.34592342376708984,,,True,,{'exclude': ['meat']},,,,True
+"обед с высоким содержанием белка, минимум 40 г белка, без молока",True,1,1.1880803108215332,True,,True,,"{'meal': 'lunch', 'min_protein_g': 40.0, 'exclude': ['milk'], 'wish': 'high protein'}",,True,,True
+"что-нибудь горячее и сытное на ужин, могу докупить пару продуктов",True,1,2.030437469482422,True,,,,"{'meal': 'dinner', 'wish': 'hot and filling'}",,,True,True

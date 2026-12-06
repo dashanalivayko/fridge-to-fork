@@ -6,8 +6,15 @@
 | `03_resplit.ipynb` | Пересборка сплита без утечки, все классы в каждом сплите | готов |
 | `04_baseline_coco.ipynb` | Предобученный YOLO на COCO без дообучения, только общие с COCO классы | готов |
 | `05_finetune.ipynb` | Fine-tuning nano и small, эффект утечки (старый vs новый сплит), AP по классам, ошибки | готов |
-| `06_own_photos_eval.ipynb` | Тест на холодильниках aicook и своих фото, выбор порога | план |
-| `07_recipes_prep.ipynb` | Food.com: КБЖУ, нормализация ингредиентов, маппинг классов, базовые продукты | план |
+| `06_own_photos_eval.ipynb` | Тест на холодильниках aicook и своих фото, выбор порога | готов (свои фото — когда появятся) |
+| `06b_finetune_fridge.ipynb` | Дообучение на SmartPantry + фото холодильников aicook, сравнение со `small_resplit` | готов |
+| `06c_fridge_v2.ipynb` | + Food in Fridge (без фото aicook), новые классы milk/yoghurt/apple/strawberry/bread/ham/cream, тест на «чужих» холодильниках | готов |
+| `06d_medium.ipynb` | YOLO11m на данных 06c: стоит ли больший размер модели | готов |
+| `06e_fridge_v3.ipynb` | + Fridge contents v2a (~1 100 фото разных холодильников), классы avocado/blueberry, псевдоразметка недостающих классов, ещё два чужих теста | готов |
+| `06f_fridge_v4.ipynb` | + Fridge objects (упаковки: масло, молоко, йогурт, сыр; новый класс bacon), тест на Fridge objects и Fridge products | идёт обучение |
+| `08_recipe_search.ipynb` | Поиск рецептов (`backend/app/recipe_search.py`): норма калорий, ≤ N докупок, «что докупить», порог для итоговой модели, сквозная проверка фото → рецепты | готов |
+| `09_rag.ipynb` | RAG (`backend/app/rag.py`): поиск по смыслу (bge-m3) + локальная LLM Qwen3-4B — разбор запроса в фильтры, выбор рецепта, шаги и замены по-русски | готов |
+| `07_recipes_prep.ipynb` | Food.com: КБЖУ, нормализация ингредиентов, маппинг классов, базовые продукты | готов |
 | `08_retrieval.ipynb` | Поиск и ранжирование рецептов | план |
 
 Зависимости: `pip install -r notebooks/requirements.txt`

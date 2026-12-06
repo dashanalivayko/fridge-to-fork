@@ -1,0 +1,4 @@
+run,model,split,mAP50,mAP50-95,precision,recall,ms_per_image
+nano_resplit,yolo11n,новый (без утечки),0.8861,0.6743,0.8621,0.8391,1.6451
+small_resplit,yolo11s,новый (без утечки),0.8972,0.6919,0.8878,0.8631,3.3675
+nano_oldsplit,yolo11n,исходный (с утечкой),0.7825,0.6058,0.8388,0.7133,1.6174

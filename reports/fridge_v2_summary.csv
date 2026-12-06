@@ -1,0 +1,10 @@
+модель,набор,AP50 старые классы,AP50-95 старые классы,AP50 новые классы
+small_resplit,наш test,0.897,0.692,
+small_resplit,aicook (154),0.039,0.018,
+small_resplit,чужие холодильники (FiF test),0.022,0.014,
+small_fridge_mix,наш test,0.902,0.689,
+small_fridge_mix,aicook (154),0.959,0.634,
+small_fridge_mix,чужие холодильники (FiF test),0.062,0.037,
+small_fridge_v2,наш test,0.895,0.685,
+small_fridge_v2,aicook (154),0.96,0.631,0.966
+small_fridge_v2,чужие холодильники (FiF test),0.432,0.327,0.362

@@ -17,7 +17,13 @@ data/
 
 | Датасет | Для чего | Лицензия |
 |---|---|---|
-| ingredients_detection / aicook / object-fridge-items (Roboflow Universe) | Детекция продуктов | CC BY 4.0 (проверить у выбранного) |
+| ingredients_detection (SmartPantry, Roboflow Universe) | Детекция продуктов: обучение | CC BY 4.0 (проверить) |
+| aicook v4, karel-cornelis-q2qqg/aicook-lcv4d (Roboflow Universe) → `raw/aicook/` | Детекция: внешний тест (только valid + test, train аугментирован) | MIT |
+| Food in Fridge, tk-matima-unqyz/food-in-fridge-2slx4 (Roboflow Universe) → `raw/food_in_fridge/` | Детекция: дообучение и тест на чужих холодильниках (06c) | CC BY 4.0 |
+| Fridge contents recognition v2a, recipe-recomendation-app/fridge-contence-recogniction (Roboflow Universe) → `raw/fridge_contents_v2a/` | Детекция: дообучение и тест на чужих холодильниках (06e) | CC BY 4.0 |
+| Fridge object detection, computer-vision-flc0t/fridge-object-detection-ekeza (Roboflow Universe) → `raw/fridge_object_detection/` | Детекция: только тест, 43 фото (06e) | CC BY 4.0 |
+| Fridge objects, fooddetection-essdj/fridge-objects v12 (Roboflow Universe) → `raw/fridge_objects/` | Детекция: упаковки (масло, молочка) и новый класс bacon, обучение и тест (06f) | CC BY 4.0 |
+| Fridge products, detection-bvgyz/fridge-products v4 (Roboflow Universe) → `raw/fridge_products/` | Детекция: только тест, один холодильник (06f) | CC BY 4.0 |
 | Food.com Recipes and Interactions (Kaggle) | Рецепты, КБЖУ, оценки | см. страницу на Kaggle |
 | Recipe1MSubs | Замены ингредиентов | см. репозиторий авторов |
 | USDA FoodData Central | Пищевая ценность продуктов | CC0 |

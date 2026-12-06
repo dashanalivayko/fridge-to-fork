@@ -1,0 +1,7 @@
+модель,набор,AP50 старые классы,AP50 новые классы,мс/картинка
+small_fridge_v2,наш test,0.895,,2.248
+small_fridge_v2,aicook (154),0.96,0.966,2.541
+small_fridge_v2,чужие холодильники (FiF test),0.432,0.362,2.621
+medium_fridge_v2,наш test,0.892,,5.291
+medium_fridge_v2,aicook (154),0.96,0.976,5.604
+medium_fridge_v2,чужие холодильники (FiF test),0.433,0.375,5.529

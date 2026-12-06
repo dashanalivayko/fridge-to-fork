@@ -1,0 +1,7 @@
+модель,набор,фото,без рецептов,точность рецептов@10,скрытые докупки,совпадение топ-10
+small_fridge_v2,FiF test,164,0.037,0.871,1.272,0.208
+small_fridge_v2,Fridge object detection,43,0.047,0.968,0.759,0.056
+small_fridge_v2,v2a test,126,0.024,0.848,1.452,0.035
+small_fridge_v3,FiF test,164,0.024,0.946,1.096,0.213
+small_fridge_v3,Fridge object detection,43,0.14,0.973,0.562,0.092
+small_fridge_v3,v2a test,126,0.016,0.914,1.129,0.173

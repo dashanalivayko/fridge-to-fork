@@ -1,0 +1,5 @@
+модель,набор,mAP50,mAP50-95,recall,AP50 чистые классы
+small_resplit,наш test,0.897,0.692,0.863,0.918
+small_resplit,aicook (154 фото),0.039,0.018,0.112,0.05
+small_fridge_mix,наш test,0.902,0.689,0.865,0.909
+small_fridge_mix,aicook (154 фото),0.959,0.634,0.959,0.965
