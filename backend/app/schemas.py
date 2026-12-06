@@ -1,54 +1,130 @@
-from pydantic import BaseModel
+from typing import Literal
+
+from pydantic import BaseModel, Field
+
+Meal = Literal["breakfast", "lunch", "dinner", "snack"]
 
 
 class Detection(BaseModel):
     label: str
+    label_ru: str
     confidence: float
-    # [x1, y1, x2, y2] in pixels of the original image
-    box: list[float]
+    box: list[float]          # [x1, y1, x2, y2], pixels of the EXIF-rotated image
+
+
+class Product(BaseModel):
+    key: str                  # detector class or English ingredient
+    name_ru: str
+    confidence: float | None = None
+    count: int = 1
 
 
 class RecognizeResponse(BaseModel):
+    width: int
+    height: int
+    mode: Literal["fridge", "table"]
+    threshold: float
     detections: list[Detection]
-    ingredients: list[str]
+    products: list[Product]
 
 
-class Nutrition(BaseModel):
-    calories: float
-    protein_g: float
+class VocabItem(BaseModel):
+    key: str
+    name_ru: str
+    is_class: bool
+
+
+class Profile(BaseModel):
+    sex: Literal["female", "male"]
+    age: float = Field(gt=0, lt=120)
+    weight_kg: float = Field(gt=20, lt=400)
+    height_cm: float = Field(gt=100, lt=250)
+    activity: Literal["minimal", "light", "moderate", "high", "extreme"] = "light"
+    goal: Literal["lose", "keep", "gain"] = "keep"
+
+
+class NormResponse(BaseModel):
+    daily_kcal: float
+    meals: dict[str, tuple[float, float]]
+    protein_g: float          # reference split of the daily norm: 25 % protein, 30 % fat, 45 % carbs
     fat_g: float
     carbs_g: float
 
 
+class PantryItem(BaseModel):
+    key: str
+    name_ru: str
+    group: Literal["staple", "pantry"]
+    n_recipes: int            # Food.com recipes that use it
+
+
 class RecipesRequest(BaseModel):
-    ingredients: list[str]
-    staples: list[str] = []
-    max_calories: float | None = None
+    products: list[str]
+    staples: list[str] | None = None     # cabinet items the user has (keys from /pantry); None = all
+    daily_kcal: float | None = None
+    meal: Meal | None = None
+    max_kcal: float | None = None
     min_protein_g: float | None = None
-    top_k: int = 5
+    max_minutes: int | None = None
+    max_missing: int = Field(2, ge=0, le=5)
+    exclude: list[str] = []
+    top_k: int = Field(10, ge=1, le=50)
+
+
+class MissingItem(BaseModel):
+    en: str
+    ru: str
 
 
 class Recipe(BaseModel):
     id: int
     name: str
-    ingredients: list[str]
-    missing: list[str]
-    nutrition: Nutrition | None = None
-    rating: float | None = None
-    score: float
+    minutes: int
+    kcal: float
+    protein_g: float
+    fat_g: float
+    carbs_g: float
+    rating: float | None
+    n_ratings: int
+    n_ingredients: int
+    n_used: int
+    missing: list[MissingItem]
+
+
+class Suggestion(BaseModel):
+    item: MissingItem
+    n_recipes: int
 
 
 class RecipesResponse(BaseModel):
     recipes: list[Recipe]
+    n_candidates: int
+    n_cook_now: int
+    kcal_range: tuple[float | None, float | None] | None
+    buy_one: list[Suggestion]
+
+
+class RecipeDetails(Recipe):
+    description: str
+    ingredients: list[MissingItem]
+    steps: list[str]
 
 
 class ChatRequest(BaseModel):
-    message: str
-    ingredients: list[str] = []
-    staples: list[str] = []
+    message: str = Field(min_length=1, max_length=1000)
+    products: list[str]
+    staples: list[str] | None = None
+    daily_kcal: float | None = None
 
 
 class ChatResponse(BaseModel):
-    answer: str
-    recipes: list[Recipe] = []
-    shopping_list: list[str] = []
+    text: str
+    recipe: Recipe | None
+    title_ru: str | None
+    why: str | None
+    steps: list[str]
+    substitutions: list[dict]
+    shopping_list: list[MissingItem]
+    filters: dict
+    grounded: bool | None
+    seconds: float

@@ -11,7 +11,7 @@
    → detection-модель (fine-tuned YOLO) находит продукты
    → пользователь правит список + отмечает базовые продукты (соль, масло…)
    → поиск и ранжирование рецептов (Food.com) с учётом КБЖУ
-   → LLM формирует ответ: рецепт, замены, что докупить
+   → локальная LLM (RAG) формирует ответ: рецепт, замены, что докупить
 ```
 
 Пользователь также может написать запрос текстом («хочу что-то белковое на ужин») — LLM превращает его в фильтры для поиска.
@@ -20,7 +20,7 @@
 
 | Папка | Что внутри |
 |---|---|
-| `backend/` | FastAPI: `/recognize`, `/recipes`, `/chat` |
+| `backend/` | FastAPI: детектор, поиск рецептов, RAG-ассистент |
 | `frontend/` | React + Vite + TypeScript |
 | `notebooks/` | EDA, baseline, fine-tuning, оценка модели |
 | `data/` | Датасеты (не в git, см. `data/README.md`) |
@@ -29,19 +29,39 @@
 
 ## Запуск
 
+Нужны: обученные веса детектора (`runs/small_fridge_v3/weights/best.pt`, ноутбуки 06*) и данные рецептов
+(`data/processed/recipes.pkl`, `staples.json`, `recipe_emb_bge_m3.npy`, ноутбуки 07 и 09).
+
+**Бэкенд** (из корня репозитория, в окружении `.venv`):
+
 ```bash
-cp .env.example .env        # вписать ключ LLM
-docker compose up --build
+pip install -r backend/requirements.txt
+cd backend && uvicorn app.main:app --port 8000
 ```
 
-- Backend: http://localhost:8000/docs
-- Frontend: http://localhost:5173
+Старт занимает ~1 минуту (индекс 225 тыс. рецептов). Ассистент (`/chat`) при первом запросе загружает
+bge-m3 и Qwen3-4B-Instruct (~10 ГБ видеопамяти); `LLM_ENABLED=0` выключает его. Документация API: http://localhost:8000/docs
 
-Frontend без Docker:
+**Фронтенд** (Node 20+):
 
 ```bash
 cd frontend && npm install && npm run dev
 ```
+
+Открыть http://localhost:5173 — запросы `/api/*` Vite проксирует на бэкенд.
+
+**Docker** (нужен NVIDIA Container Toolkit): `cp .env.example .env && docker compose up --build`.
+
+### API
+
+| Метод | Что делает |
+|---|---|
+| `POST /recognize` | фото (+ режим `fridge` / `table`) → рамки и список продуктов |
+| `GET /vocab`, `GET /pantry` | названия продуктов по-русски; что хранится в шкафчике, по популярности в рецептах |
+| `POST /norm` | пол, возраст, вес, рост, активность, цель → норма калорий, окна по приёмам пищи, БЖУ |
+| `POST /recipes` | продукты, шкафчик, фильтры → рецепты с КБЖУ, что докупить, «докупите одно — откроется N рецептов» |
+| `POST /recipe/{id}` | рецепт целиком: ингредиенты (есть / докупить), шаги |
+| `POST /chat` | запрос текстом → RAG: фильтры от LLM, поиск, ответ по-русски с заменами и списком покупок |
 
 ## Данные
 

@@ -2,3 +2,15 @@ fastapi
 uvicorn[standard]
 python-multipart
 pydantic
+numpy
+pandas
+scipy
+pillow
+pillow-heif
+# detector
+ultralytics
+torch
+# RAG chat (bge-m3 + Qwen3-4B, local)
+transformers
+sentence-transformers
+accelerate
