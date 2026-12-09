@@ -69,11 +69,18 @@ class RecipesRequest(BaseModel):
     max_missing: int = Field(2, ge=0, le=5)
     exclude: list[str] = []
     top_k: int = Field(10, ge=1, le=50)
+    eaten_kcal: float = 0                # today's diary: calories already eaten ...
+    eaten_meals: list[Meal] = []         # ... and meals already logged
 
 
 class MissingItem(BaseModel):
     en: str
     ru: str
+
+
+class Substitution(BaseModel):
+    missing: MissingItem
+    use: MissingItem
 
 
 class Recipe(BaseModel):
@@ -88,7 +95,9 @@ class Recipe(BaseModel):
     n_ratings: int
     n_ingredients: int
     n_used: int
-    missing: list[MissingItem]
+    used: list[MissingItem] = []                 # the user's own products in the recipe
+    missing: list[MissingItem]                   # to buy
+    substitutions: list[Substitution] = []       # missing, but replaceable by what the user has
 
 
 class Suggestion(BaseModel):
@@ -115,6 +124,8 @@ class ChatRequest(BaseModel):
     products: list[str]
     staples: list[str] | None = None
     daily_kcal: float | None = None
+    eaten_kcal: float = 0
+    eaten_meals: list[Meal] = []
 
 
 class ChatResponse(BaseModel):
@@ -123,7 +134,8 @@ class ChatResponse(BaseModel):
     title_ru: str | None
     why: str | None
     steps: list[str]
-    substitutions: list[dict]
+    substitutions: list[Substitution]
+    meal: Meal | None = None
     shopping_list: list[MissingItem]
     filters: dict
     grounded: bool | None

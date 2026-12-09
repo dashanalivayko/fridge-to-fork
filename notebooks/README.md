@@ -11,9 +11,10 @@
 | `06c_fridge_v2.ipynb` | + Food in Fridge (без фото aicook), новые классы milk/yoghurt/apple/strawberry/bread/ham/cream, тест на «чужих» холодильниках | готов |
 | `06d_medium.ipynb` | YOLO11m на данных 06c: стоит ли больший размер модели | готов |
 | `06e_fridge_v3.ipynb` | + Fridge contents v2a (~1 100 фото разных холодильников), классы avocado/blueberry, псевдоразметка недостающих классов, ещё два чужих теста | готов |
-| `06f_fridge_v4.ipynb` | + Fridge objects (упаковки: масло, молоко, йогурт, сыр; новый класс bacon), тест на Fridge objects и Fridge products | идёт обучение |
+| `06f_fridge_v4.ipynb` | + Fridge objects (упаковки: масло, молоко, йогурт, сыр; новый класс bacon), тест на Fridge objects и Fridge products | готов |
 | `08_recipe_search.ipynb` | Поиск рецептов (`backend/app/recipe_search.py`): норма калорий, ≤ N докупок, «что докупить», порог для итоговой модели, сквозная проверка фото → рецепты | готов |
 | `09_rag.ipynb` | RAG (`backend/app/rag.py`): поиск по смыслу (bge-m3) + локальная LLM Qwen3-4B — разбор запроса в фильтры, выбор рецепта, шаги и замены по-русски | готов |
+| `10_substitutions.ipynb` | Замены ингредиентов: граф из Recipe1MSubs (70 тыс. реальных замен), сравнение частот и эмбеддингов (hit@k), встраивание в поиск | готов |
 | `07_recipes_prep.ipynb` | Food.com: КБЖУ, нормализация ингредиентов, маппинг классов, базовые продукты | готов |
 | `08_retrieval.ipynb` | Поиск и ранжирование рецептов | план |
 

@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { api, type ChatResponse } from '../api'
-import { Macros } from './RecipesPanel'
+import type { DayTotals } from '../diary'
+import { CookButton } from './CookButton'
+import { Fit, Macros, type CookProps } from './RecipesPanel'
 
-interface Props {
+interface Props extends CookProps {
   products: string[]
   staples: string[]
   dailyKcal: number | null
+  day: DayTotals
 }
 
 type Msg = { role: 'user'; text: string } | { role: 'bot'; res: ChatResponse } | { role: 'error'; text: string }
@@ -16,7 +19,7 @@ const EXAMPLES = [
   'Суп без грибов, ничего не докупать',
 ]
 
-export function ChatPanel({ products, staples, dailyKcal }: Props) {
+export function ChatPanel({ products, staples, dailyKcal, day, defaultMeal, onCook }: Props) {
   const [msgs, setMsgs] = useState<Msg[]>([])
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
@@ -32,7 +35,7 @@ export function ChatPanel({ products, staples, dailyKcal }: Props) {
     setText('')
     setBusy(true)
     try {
-      const res = await api.chat(message, products, staples, dailyKcal)
+      const res = await api.chat({ message, products, staples, daily_kcal: dailyKcal, eaten_kcal: Math.round(day.kcal), eaten_meals: day.meals })
       setMsgs((m) => [...m, { role: 'bot', res }])
     } catch (e) {
       setMsgs((m) => [...m, { role: 'error', text: (e as Error).message }])
@@ -53,7 +56,7 @@ export function ChatPanel({ products, staples, dailyKcal }: Props) {
         {msgs.map((m, i) =>
           m.role === 'user' ? <div key={i} className="msg user">{m.text}</div>
             : m.role === 'error' ? <div key={i} className="msg error">{m.text}</div>
-              : <BotAnswer key={i} res={m.res} />,
+              : <BotAnswer key={i} res={m.res} defaultMeal={defaultMeal} onCook={onCook} />,
         )}
         {busy && <div className="msg bot typing">Подбираю рецепт… Первый запрос дольше: модель загружается в память.</div>}
         <div ref={end} />
@@ -73,7 +76,7 @@ export function ChatPanel({ products, staples, dailyKcal }: Props) {
   )
 }
 
-function BotAnswer({ res }: { res: ChatResponse }) {
+function BotAnswer({ res, defaultMeal, onCook }: CookProps & { res: ChatResponse }) {
   const r = res.recipe
   if (!r) return <div className="msg bot">{res.text}</div>
   return (
@@ -88,15 +91,8 @@ function BotAnswer({ res }: { res: ChatResponse }) {
           <ol className="steps">{res.steps.map((s, i) => <li key={i}>{s}</li>)}</ol>
         </>
       )}
-      {res.substitutions.length > 0 && (
-        <>
-          <h4>Замены</h4>
-          <ul>{res.substitutions.map((s, i) => <li key={i}>{s.missing} → {s.use}</li>)}</ul>
-        </>
-      )}
-      <p className={res.shopping_list.length ? 'missing' : 'ok'}>
-        {res.shopping_list.length ? <>Докупить: {res.shopping_list.map((s) => s.ru).join(', ')}</> : 'Докупать ничего не нужно'}
-      </p>
+      <Fit r={{ ...r, missing: res.shopping_list, substitutions: [...r.substitutions, ...res.substitutions] }} />
+      <CookButton recipe={r} titleRu={res.title_ru} defaultMeal={res.meal ?? defaultMeal} onCook={onCook} />
       {res.grounded === false && <p className="muted small">Модель ответила не по формату — показан лучший рецепт из поиска.</p>}
       <p className="muted small">Ответ за {res.seconds} с</p>
     </div>

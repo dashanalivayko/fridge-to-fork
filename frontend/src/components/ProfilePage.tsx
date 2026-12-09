@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { MEAL_RU, type Meal, type NormResponse, type Profile } from '../api'
 import { EMPTY_PROFILE, type UserProfile } from '../profile'
 
@@ -15,9 +15,10 @@ interface Props {
   profile: UserProfile | null
   onSave: (p: UserProfile | null) => void
   norm: NormResponse | null
+  children?: ReactNode            // the day's diary, shown under the greeting
 }
 
-export function ProfilePage({ profile, onSave, norm }: Props) {
+export function ProfilePage({ profile, onSave, norm, children }: Props) {
   const [d, setD] = useState<UserProfile>(profile ?? EMPTY_PROFILE)
   const [ex, setEx] = useState('')
   const set = <K extends keyof UserProfile>(k: K, v: UserProfile[K]) => {
@@ -41,9 +42,11 @@ export function ProfilePage({ profile, onSave, norm }: Props) {
         <div className="avatar">{(d.name || '?')[0].toUpperCase()}</div>
         <div>
           <h1>{d.name ? `Привет, ${d.name}!` : 'Профиль'}</h1>
-          <p className="muted">По профилю считаю норму калорий и подбираю порции</p>
+          <p className="muted">Норма калорий, дневник и что приготовить дальше</p>
         </div>
       </div>
+
+      {children}
 
       {norm && (
         <section className="card norm-card">

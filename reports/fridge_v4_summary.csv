@@ -1,0 +1,15 @@
+модель,набор,классов,AP50 54 класса,AP50-95 54 класса,AP50 bacon,мс/картинка
+small_fridge_v3,наш test,45,0.892,0.681,,2.187
+small_fridge_v3,aicook,21,0.966,0.634,,2.806
+small_fridge_v3,FiF test,18,0.437,0.322,,2.604
+small_fridge_v3,v2a test,19,0.388,0.259,,3.687
+small_fridge_v3,Fridge object detection (43),21,0.163,0.094,,4.235
+small_fridge_v3,Fridge objects test,9,0.187,0.142,,2.882
+small_fridge_v3,Fridge products (66),8,0.091,0.058,,3.241
+small_fridge_v4,наш test,45,0.886,0.678,,2.156
+small_fridge_v4,aicook,21,0.967,0.638,,2.494
+small_fridge_v4,FiF test,18,0.493,0.374,,2.419
+small_fridge_v4,v2a test,19,0.391,0.257,,2.498
+small_fridge_v4,Fridge object detection (43),21,0.196,0.108,,3.114
+small_fridge_v4,Fridge objects test,9,0.904,0.778,0.757,2.773
+small_fridge_v4,Fridge products (66),8,0.141,0.094,,3.23

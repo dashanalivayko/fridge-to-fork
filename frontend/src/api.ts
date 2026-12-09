@@ -75,7 +75,14 @@ export interface Recipe {
   n_ratings: number
   n_ingredients: number
   n_used: number
+  used: Item[]
   missing: Item[]
+  substitutions: Substitution[]
+}
+
+export interface Substitution {
+  missing: Item
+  use: Item
 }
 
 export interface RecipeDetails extends Recipe {
@@ -95,6 +102,8 @@ export interface RecipesRequest {
   max_missing: number
   exclude: string[]
   top_k?: number
+  eaten_kcal?: number
+  eaten_meals?: Meal[]
 }
 
 export interface RecipesResponse {
@@ -111,7 +120,8 @@ export interface ChatResponse {
   title_ru: string | null
   why: string | null
   steps: string[]
-  substitutions: { missing: string; use: string }[]
+  substitutions: Substitution[]
+  meal: Meal | null
   shopping_list: Item[]
   filters: Record<string, unknown>
   grounded: boolean | null
@@ -151,8 +161,8 @@ export const api = {
   norm: (p: Profile) => call<NormResponse>('/norm', json(p)),
   recipes: (r: RecipesRequest) => call<RecipesResponse>('/recipes', json(r)),
   recipe: (id: number, r: RecipesRequest) => call<RecipeDetails>(`/recipe/${id}`, json(r)),
-  chat: (message: string, products: string[], staples: string[] | null, daily_kcal: number | null) =>
-    call<ChatResponse>('/chat', json({ message, products, staples, daily_kcal })),
+  chat: (body: { message: string; products: string[]; staples: string[] | null; daily_kcal: number | null;
+    eaten_kcal: number; eaten_meals: Meal[] }) => call<ChatResponse>('/chat', json(body)),
 }
 
 export const MEAL_RU: Record<Meal, string> = {

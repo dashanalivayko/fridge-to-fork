@@ -34,7 +34,7 @@ export function PhotoSheet({ onClose, onApply }: Props) {
     try {
       const r = await api.recognize(f, m)
       setRes(r)
-      setPicked(new Set(r.products.map((p) => p.key)))
+      setPicked(new Set(r.products.filter((p) => (p.confidence ?? 1) >= UNSURE).map((p) => p.key))) // unsure ones: user decides
     } catch (e) {
       setError((e as Error).message)
     } finally {
@@ -109,7 +109,7 @@ export function PhotoSheet({ onClose, onApply }: Props) {
       {res && !busy && (
         res.products.length ? (
           <>
-            <p className="muted small">Нашла {res.products.length}. Снимите отметку, если модель ошиблась:</p>
+            <p className="muted small">Нашла {res.products.length}. Проверьте: снимите отметку, если модель ошиблась; в чём она не уверена — отметьте сами.</p>
             <ul className="found">
               {res.products.map((p) => (
                 <li key={p.key} onMouseEnter={() => setHover(p.key)} onMouseLeave={() => setHover(null)}>

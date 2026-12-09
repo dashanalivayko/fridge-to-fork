@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { api, type PantryItem, type Recipe, type RecognizeResponse, type VocabItem } from './api'
+import { api, MEAL_RU, type Meal, type PantryItem, type Recipe, type RecognizeResponse, type VocabItem } from './api'
 import { useStored, type Have } from './catalog'
+import { mealNow, today, totals, type Diary, type Entry } from './diary'
 import { CabinetSheet } from './components/CabinetSheet'
 import { ChatPanel } from './components/ChatPanel'
 import { Kitchen } from './components/Kitchen'
@@ -8,6 +9,7 @@ import { PhotoSheet } from './components/PhotoSheet'
 import { ProfilePage } from './components/ProfilePage'
 import { useNorm, type UserProfile } from './profile'
 import { LikedList, RecipesPanel, type Liked } from './components/RecipesPanel'
+import { TodayCard } from './components/TodayCard'
 
 type Tab = 'fridge' | 'profile' | 'recipes'
 type RecipesTab = 'search' | 'chat' | 'liked'
@@ -24,7 +26,11 @@ export default function App() {
   const [sheet, setSheet] = useState<'photo' | 'cabinet' | null>(null)
   const [offline, setOffline] = useState(false)
   const [text, setText] = useState('')
+  const [diary, setDiary] = useStored<Diary>('ftf-diary', {})
+  const [meal, setMeal] = useState<Meal | ''>(() => mealNow())
+  const [toast, setToast] = useState<string | null>(null)
   const norm = useNorm(profile)
+  const day = totals(diary[today()] ?? [])
 
   useEffect(() => {
     api.vocab().then(setVocab).catch(() => setOffline(true))
@@ -79,7 +85,27 @@ export default function App() {
     })
   }, [setLiked])
 
+  function cook(e: Entry) {
+    const d = today()
+    setDiary((x) => ({ ...x, [d]: [...(x[d] ?? []), e] }))
+    const left = norm ? Math.round(norm.daily_kcal - day.kcal - e.kcal) : null
+    setToast(`${MEAL_RU[e.meal]}: +${Math.round(e.kcal)} ккал${left !== null ? ` · осталось ${Math.max(0, left)}` : ''}`)
+    setTimeout(() => setToast(null), 3500)
+  }
+
+  function removeEntry(id: string) {
+    const d = today()
+    setDiary((x) => ({ ...x, [d]: (x[d] ?? []).filter((e) => e.id !== id) }))
+  }
+
+  function pickMeal(m: Meal) {
+    setMeal(m)
+    setTab('recipes')
+    setRtab('search')
+  }
+
   const st = staples ?? []
+  const cookProps = { defaultMeal: meal || mealNow(), onCook: cook }
   const nLiked = Object.keys(liked).length
 
   return (
@@ -117,7 +143,12 @@ export default function App() {
         </div>
       )}
 
-      {tab === 'profile' && <ProfilePage profile={profile} onSave={setProfile} norm={norm} />}
+      {tab === 'profile' && (
+        <ProfilePage profile={profile} onSave={setProfile} norm={norm}>
+          <TodayCard norm={norm} day={day} products={products} staples={st} exclude={profile?.exclude ?? []}
+            onRemove={removeEntry} onPickMeal={pickMeal} />
+        </ProfilePage>
+      )}
 
       {tab === 'recipes' && (
         <div className="page">
@@ -128,13 +159,13 @@ export default function App() {
             <button className={rtab === 'liked' ? 'on' : ''} onClick={() => setRtab('liked')}>♥ {nLiked || ''}</button>
           </div>
           <div hidden={rtab !== 'search'}>
-            <RecipesPanel products={products} staples={st} exclude={profile?.exclude ?? []} norm={norm}
-              liked={liked} onLike={like} onAddProduct={addProduct} />
+            <RecipesPanel products={products} staples={st} exclude={profile?.exclude ?? []} norm={norm} day={day}
+              meal={meal} onMeal={setMeal} liked={liked} onLike={like} onAddProduct={addProduct} {...cookProps} />
           </div>
           <div hidden={rtab !== 'chat'}>
-            <ChatPanel products={products} staples={st} dailyKcal={norm?.daily_kcal ?? null} />
+            <ChatPanel products={products} staples={st} dailyKcal={norm?.daily_kcal ?? null} day={day} {...cookProps} />
           </div>
-          {rtab === 'liked' && <LikedList liked={liked} onLike={like} products={products} staples={st} />}
+          {rtab === 'liked' && <LikedList liked={liked} onLike={like} products={products} staples={st} {...cookProps} />}
         </div>
       )}
 
@@ -153,6 +184,7 @@ export default function App() {
         </button>
       </nav>
 
+      {toast && <div className="toast" role="status">{toast}</div>}
       {sheet === 'photo' && <PhotoSheet onClose={() => setSheet(null)} onApply={applyPhoto} />}
       {sheet === 'cabinet' && <CabinetSheet items={pantry} staples={st} onChange={setStaples} onClose={() => setSheet(null)} />}
     </div>

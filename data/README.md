@@ -24,8 +24,8 @@ data/
 | Fridge object detection, computer-vision-flc0t/fridge-object-detection-ekeza (Roboflow Universe) → `raw/fridge_object_detection/` | Детекция: только тест, 43 фото (06e) | CC BY 4.0 |
 | Fridge objects, fooddetection-essdj/fridge-objects v12 (Roboflow Universe) → `raw/fridge_objects/` | Детекция: упаковки (масло, молочка) и новый класс bacon, обучение и тест (06f) | CC BY 4.0 |
 | Fridge products, detection-bvgyz/fridge-products v4 (Roboflow Universe) → `raw/fridge_products/` | Детекция: только тест, один холодильник (06f) | CC BY 4.0 |
+| Recipe1MSubs, facebookresearch/gismo (`*_comments_subs.pkl`, `vocab_ingrs.pkl`) → `raw/recipe1msubs/` | Замены ингредиентов: граф замен для поиска (10) | CC BY-NC 4.0 |
 | Food.com Recipes and Interactions (Kaggle) | Рецепты, КБЖУ, оценки | см. страницу на Kaggle |
-| Recipe1MSubs | Замены ингредиентов | см. репозиторий авторов |
 | USDA FoodData Central | Пищевая ценность продуктов | CC0 |
 | Собственные фото | Тест на реальном холодильнике | — |
 

@@ -17,9 +17,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from . import config
 from .detector import Detector
 from .labels_ru import CLASS_RU, PANTRY_RU, build_lookup, ru_name
-from .recipe_search import MEAL_EXCLUDE_TAGS, MEAL_SHARE, RecipeIndex, daily_calories, meal_calories
+from .recipe_search import (MEAL_EXCLUDE_TAGS, MEAL_PREFER_TAGS, MEAL_SHARE, RecipeIndex, daily_calories, meal_calories,
+                            meal_window)
 from .schemas import (ChatRequest, ChatResponse, Detection, MissingItem, NormResponse, Product, PantryItem, Profile,
-                      Recipe, RecipeDetails, RecipesRequest, RecipesResponse, RecognizeResponse, Suggestion,
+                      Recipe, RecipeDetails, RecipesRequest, RecipesResponse, RecognizeResponse, Substitution, Suggestion,
                       VocabItem)
 
 state: dict = {}
@@ -29,7 +30,7 @@ _rag_lock = threading.Lock()
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     t0 = time.time()
-    state["index"] = RecipeIndex.from_files(config.RECIPES_PKL, config.STAPLES_JSON)
+    state["index"] = RecipeIndex.from_files(config.RECIPES_PKL, config.STAPLES_JSON, config.SUBSTITUTES)
     state["row_of"] = {int(i): r for r, i in enumerate(state["index"].df["id"])}
     state["detector"] = Detector(config.DETECTOR_PATH, config.DEVICE, config.IMGSZ)
     state["lookup"] = build_lookup()
@@ -63,8 +64,8 @@ def item(en: str) -> MissingItem:
     return MissingItem(en=en, ru=ru_name(en))
 
 
-def kcal_window(daily_kcal, meal, max_kcal):
-    lo, hi = meal_calories(daily_kcal, meal) if (meal and daily_kcal) else (None, None)
+def kcal_window(daily_kcal, meal, max_kcal, eaten_kcal=0.0, eaten_meals=()):
+    lo, hi = meal_window(daily_kcal, meal, eaten_kcal, eaten_meals) if (meal and daily_kcal) else (None, None)
     if max_kcal:                                   # the user's own limit wins over the meal window
         hi = min(hi, max_kcal) if hi else max_kcal
         if lo and lo > hi:
@@ -72,11 +73,18 @@ def kcal_window(daily_kcal, meal, max_kcal):
     return (lo, hi) if (lo or hi) else None
 
 
-def to_recipe(r, n_used: int, missing: list[str]) -> Recipe:
+def to_recipe(r, used: list[str], missing: list[str], subs: list[tuple[str, str]]) -> Recipe:
     return Recipe(id=int(r["id"]), name=r["name"], minutes=int(r["minutes"]), kcal=float(r["kcal"]),
                   protein_g=float(r["protein_g"]), fat_g=float(r["fat_g"]), carbs_g=float(r["carbs_g"]),
                   rating=None if np.isnan(r["rating"]) else float(r["rating"]), n_ratings=int(r["n_ratings"]),
-                  n_ingredients=int(r["n_ingredients"]), n_used=int(n_used), missing=[item(m) for m in missing])
+                  n_ingredients=int(r["n_ingredients"]), n_used=len(used), used=[item(u) for u in used],
+                  missing=[item(m) for m in missing],
+                  substitutions=[Substitution(missing=item(m), use=item(u)) for m, u in subs])
+
+
+def row_recipe(r) -> Recipe:
+    """A row of RecipeIndex.search() results."""
+    return to_recipe(r, r["used"], r["missing"], r["substitutions"])
 
 
 def staples_arg(staples: list[str] | None):
@@ -141,14 +149,16 @@ def recipes(req: RecipesRequest):
     products = [to_key(p) for p in req.products if p.strip()]
     if not products:
         raise HTTPException(422, "Добавьте хотя бы один продукт")
-    filters = dict(kcal_range=kcal_window(req.daily_kcal, req.meal, req.max_kcal), min_protein_g=req.min_protein_g,
+    filters = dict(kcal_range=kcal_window(req.daily_kcal, req.meal, req.max_kcal, req.eaten_kcal, req.eaten_meals),
+                   min_protein_g=req.min_protein_g,
                    max_minutes=req.max_minutes, exclude_tags=MEAL_EXCLUDE_TAGS[req.meal] if req.meal else None,
+                   prefer_tags=MEAL_PREFER_TAGS[req.meal] if req.meal else None,
                    exclude_ingredients=[to_key(e) for e in req.exclude if e.strip()] or None)
     staples = staples_arg(req.staples)
     res = index.search(products, staples=staples, max_missing=req.max_missing, top_k=req.top_k, **filters)
     buy = index.shopping(products, staples=staples, top_k=5, **filters)
     return RecipesResponse(
-        recipes=[to_recipe(r, r["n_used"], r["missing"]) for _, r in res.recipes.iterrows()],
+        recipes=[row_recipe(r) for _, r in res.recipes.iterrows()],
         n_candidates=res.n_candidates, n_cook_now=res.n_cook_now, kcal_range=filters["kcal_range"],
         buy_one=[Suggestion(item=item(k), n_recipes=int(v)) for k, v in buy.items()])
 
@@ -159,9 +169,10 @@ def recipe(recipe_id: int, req: RecipesRequest):
     if recipe_id not in state["row_of"]:
         raise HTTPException(404, "Рецепт не найден")
     row = state["row_of"][recipe_id]
-    h, cov = index._have([to_key(p) for p in req.products], staples_arg(req.staples))
+    h, cov, cov_own, _, _, use = index.state([to_key(p) for p in req.products], staples_arg(req.staples))
     r = index.df.iloc[row]
-    base = to_recipe(r, int((index.C[row] @ h)[0]), index.missing_items(row, h, cov))
+    e = index.explain(row, h, cov, cov_own, use)
+    base = to_recipe(r, e["used"], e["buy"], e["subs"])
     return RecipeDetails(**base.model_dump(), description=" ".join(str(r["description"]).split()),
                          ingredients=[item(i) for i in r["ingredients"]], steps=list(r["steps"]))
 
@@ -187,12 +198,13 @@ def chat(req: ChatRequest):
     with _rag_lock:                      # one generation at a time on the GPU
         sem, llm = rag_parts()
         out = answer(req.message, products, state["index"], sem, llm, daily_kcal=req.daily_kcal,
-                     staples=staples_arg(req.staples))
+                     staples=staples_arg(req.staples), eaten_kcal=req.eaten_kcal, eaten_meals=req.eaten_meals)
     c, ans = out["choice"], out["llm"]
-    recipe = None if c is None else to_recipe(c, c["n_used"], c["missing"])
+    recipe = None if c is None else row_recipe(c)
     shopping = [MissingItem(en=en, ru=ru) for en, ru in zip(out["shopping_list"], out.get("shopping_list_ru", []))]
     return ChatResponse(
         text=out["text"], recipe=recipe, title_ru=ans.title_ru if ans else None, why=ans.why if ans else None,
         steps=ans.steps if ans else [], grounded=out["grounded"], shopping_list=shopping,
-        substitutions=[s.model_dump() for s in out["substitutions"]],
-        filters=out["filters"].model_dump(), seconds=round(out["t_total"], 1))
+        substitutions=[Substitution(missing=item(s.missing), use=MissingItem(en=s.use, ru=s.use))
+                       for s in out["substitutions"]],
+        meal=out["filters"].meal, filters=out["filters"].model_dump(), seconds=round(out["t_total"], 1))

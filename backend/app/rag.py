@@ -15,7 +15,8 @@ import pandas as pd
 from pydantic import BaseModel, ValidationError
 
 from .ingredients_ru import RU
-from .recipe_search import MEAL_EXCLUDE_TAGS, RecipeIndex, contains, meal_calories, words
+from .labels_ru import ru_name
+from .recipe_search import MEAL_EXCLUDE_TAGS, MEAL_PREFER_TAGS, RecipeIndex, contains, meal_window, words
 
 EMB_MODEL = "BAAI/bge-m3"
 LLM_MODEL = "Qwen/Qwen3-4B-Instruct-2507"
@@ -152,7 +153,9 @@ ANSWER_SYSTEM = """Ты помогаешь выбрать рецепт из пр
  "steps": ["шаги приготовления по-русски, кратко, строго по шагам рецепта"],
  "substitutions": [{"missing": "недостающий ингредиент", "use": "чем заменить из продуктов пользователя или базовых, либо \\"купить\\""}]}
 Правила: recipe_id — только из списка кандидатов. Не придумывай ингредиенты, граммовки и калории.
-substitutions — только для ингредиентов из поля missing выбранного рецепта."""
+В "why" и "steps" упоминай только продукты из ingredients выбранного рецепта (или его готовых замен).
+Поле "replace" у кандидата — проверенные замены из базы: используй их в шагах, не повторяй в substitutions.
+substitutions — только для ингредиентов из поля missing выбранного рецепта, если можешь предложить разумную замену."""
 
 
 def format_candidates(text: str, products: list[str], cands: pd.DataFrame, steps_of: dict[int, list[str]]) -> str:
@@ -160,7 +163,8 @@ def format_candidates(text: str, products: list[str], cands: pd.DataFrame, steps
     for r in cands.itertuples():
         steps = " | ".join(s[:150] for s in steps_of[r.id][:10])
         lines.append(f"- id {r.id}: {r.name}; {r.minutes} мин; {r.kcal:.0f} ккал; белок {r.protein_g:.0f} г; "
-                     f"ingredients: {', '.join(r.ingredients)}; missing: {', '.join(r.missing) or 'нет'}; steps: {steps}")
+                     f"ingredients: {', '.join(r.ingredients)}; missing: {', '.join(r.missing) or 'нет'}; "
+                     f"replace: {', '.join(f'{m} -> {u}' for m, u in r.substitutions) or 'нет'}; steps: {steps}")
     return "\n".join(lines)
 
 
@@ -198,13 +202,15 @@ def translate_items(llm: LocalLLM | None, items: list[str]) -> list[str]:
 
 
 def answer(text: str, products: list[str], index: RecipeIndex, sem: SemanticIndex, llm: LocalLLM,
-           daily_kcal: float | None = None, staples: list[str] | None = None, top_n: int = 5) -> dict:
+           daily_kcal: float | None = None, staples: list[str] | None = None, top_n: int = 5,
+           eaten_kcal: float = 0.0, eaten_meals=()) -> dict:
     t0 = time.time()
     f, raw_f, _ = parse_request(llm, text)
     f = f or QueryFilters()
     t_parse = time.time() - t0
 
-    kcal_lo, kcal_hi = (meal_calories(daily_kcal, f.meal) if f.meal and daily_kcal else (None, None))
+    kcal_lo, kcal_hi = (meal_window(daily_kcal, f.meal, eaten_kcal, eaten_meals) if f.meal and daily_kcal
+                        else (None, None))
     if f.max_kcal:   # the user's own limit wins over the meal window
         kcal_hi = min(kcal_hi, f.max_kcal) if kcal_hi else f.max_kcal
         if kcal_lo and kcal_lo > kcal_hi:
@@ -213,7 +219,8 @@ def answer(text: str, products: list[str], index: RecipeIndex, sem: SemanticInde
     rank = sem.scores(f.wish) if f.wish else None
     res = index.search(products, staples=staples, max_missing=f.max_missing, kcal_range=kcal_range,
                        min_protein_g=f.min_protein_g, max_minutes=f.max_minutes, exclude_ingredients=f.exclude,
-                       exclude_tags=MEAL_EXCLUDE_TAGS[f.meal] if f.meal else None, top_k=top_n, rank_by=rank)
+                       exclude_tags=MEAL_EXCLUDE_TAGS[f.meal] if f.meal else None, top_k=top_n, rank_by=rank,
+                       prefer_tags=MEAL_PREFER_TAGS[f.meal] if f.meal else None)
     out = {"filters": f, "kcal_range": kcal_range, "candidates": res.recipes, "n_candidates": res.n_candidates,
            "t_parse": t_parse}
     if res.recipes.empty:
@@ -237,7 +244,8 @@ def answer(text: str, products: list[str], index: RecipeIndex, sem: SemanticInde
     out.update(choice=choice, llm=ans if grounded else None, grounded=grounded, raw_answer=raw_a,
                dropped_substitutions=len(ans.substitutions) - len(subs) if grounded else 0,
                shopping_list=shopping, shopping_list_ru=shopping_ru, substitutions=subs, t_total=time.time() - t0)
-    out["text"] = render(choice, ans if grounded else None, subs, shopping, shopping_ru)
+    out["text"] = render(choice, ans if grounded else None,
+                         [Substitution(missing=ru_name(m), use=ru_name(u)) for m, u in choice["substitutions"]] + subs, shopping, shopping_ru)
     return out
 
 

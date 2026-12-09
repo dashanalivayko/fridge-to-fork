@@ -1,14 +1,25 @@
 import { useEffect, useState } from 'react'
 import { api, MEAL_RU, type Meal, type NormResponse, type Recipe, type RecipeDetails, type RecipesRequest,
   type RecipesResponse } from '../api'
+import type { DayTotals, Entry } from '../diary'
+import { CookButton } from './CookButton'
 
 export type Liked = Record<number, Recipe & { liked_at: number }>
 
-interface Props {
+/** What every recipe view needs to record a cooked dish. */
+export interface CookProps {
+  defaultMeal: Meal
+  onCook: (e: Entry) => void
+}
+
+interface Props extends CookProps {
   products: string[]
   staples: string[]
   exclude: string[]
   norm: NormResponse | null
+  day: DayTotals
+  meal: Meal | ''
+  onMeal: (m: Meal | '') => void
   liked: Liked
   onLike: (r: Recipe) => void
   onAddProduct: (en: string, ru: string) => void
@@ -37,6 +48,21 @@ export function Heart({ on, onClick }: { on: boolean; onClick: () => void }) {
   )
 }
 
+/** Own products, replacements and purchases of a recipe. */
+export function Fit({ r }: { r: Recipe }) {
+  return (
+    <div className="fit">
+      {r.used.length > 0 && <p className="used">Из ваших: {r.used.slice(0, 5).map((u) => u.ru).join(', ')}</p>}
+      {r.substitutions.map((s) => (
+        <p key={s.missing.en} className="sub">Нет «{s.missing.ru}»? Возьмите {s.use.ru}</p>
+      ))}
+      <p className={r.missing.length ? 'missing' : 'ok'}>
+        {r.missing.length ? <>Докупить: {r.missing.map((m) => m.ru).join(', ')}</> : 'Покупать ничего не нужно'}
+      </p>
+    </div>
+  )
+}
+
 export function RecipeCard({ r, liked, onLike, onOpen }: { r: Recipe; liked: boolean; onLike: () => void; onOpen: () => void }) {
   return (
     <article className="recipe" onClick={onOpen} tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && onOpen()}>
@@ -50,16 +76,14 @@ export function RecipeCard({ r, liked, onLike, onOpen }: { r: Recipe; liked: boo
         <span>{r.n_ingredients} ингр.</span>
       </div>
       <Macros r={r} />
-      <p className={r.missing.length ? 'missing' : 'ok'}>
-        {r.missing.length ? <>Докупить: {r.missing.map((m) => m.ru).join(', ')}</> : 'Всё есть дома'}
-      </p>
+      <Fit r={r} />
     </article>
   )
 }
 
-export function RecipesPanel({ products, staples, exclude, norm, liked, onLike, onAddProduct }: Props) {
-  const [meal, setMeal] = useState<Meal | ''>('')
-  const [maxMissing, setMaxMissing] = useState(2)
+export function RecipesPanel(props: Props) {
+  const { products, staples, exclude, norm, day, meal, onMeal, liked, onLike, onAddProduct } = props
+  const [maxMissing, setMaxMissing] = useState(1)
   const [maxMinutes, setMaxMinutes] = useState('')
   const [minProtein, setMinProtein] = useState('')
   const [maxKcal, setMaxKcal] = useState('')
@@ -77,6 +101,8 @@ export function RecipesPanel({ products, staples, exclude, norm, liked, onLike, 
     min_protein_g: opt(minProtein),
     max_kcal: opt(maxKcal),
     top_k: 12,
+    eaten_kcal: Math.round(day.kcal),
+    eaten_meals: day.meals,
   }
   const key = JSON.stringify(req)
 
@@ -97,13 +123,16 @@ export function RecipesPanel({ products, staples, exclude, norm, liked, onLike, 
   }, [key]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const show = (id: number) => api.recipe(id, req).then(setOpen).catch((e) => setError((e as Error).message))
+  const left = norm ? Math.round(norm.daily_kcal - day.kcal) : null
 
   return (
     <div>
       <div className="meal-pills">
-        <button className={meal === '' ? 'on' : ''} onClick={() => setMeal('')}>Любое</button>
+        <button className={meal === '' ? 'on' : ''} onClick={() => onMeal('')}>Любое</button>
         {(Object.keys(MEAL_RU) as Meal[]).map((m) => (
-          <button key={m} className={meal === m ? 'on' : ''} onClick={() => setMeal(m)}>{MEAL_RU[m]}</button>
+          <button key={m} className={meal === m ? 'on' : ''} onClick={() => onMeal(m)}>
+            {MEAL_RU[m]}{day.meals.includes(m) && ' ✓'}
+          </button>
         ))}
       </div>
       <div className="filters">
@@ -116,10 +145,16 @@ export function RecipesPanel({ products, staples, exclude, norm, liked, onLike, 
           </select>
         </label>
         <label>Время, мин<input type="number" min={5} placeholder="любое" value={maxMinutes} onChange={(e) => setMaxMinutes(e.target.value)} /></label>
-        <label>Ккал до<input type="number" min={50} placeholder={meal && norm ? `${norm.meals[meal][1]}` : '—'} value={maxKcal} onChange={(e) => setMaxKcal(e.target.value)} /></label>
+        <label>Ккал до<input type="number" min={50} placeholder="—" value={maxKcal} onChange={(e) => setMaxKcal(e.target.value)} /></label>
         <label>Белок от, г<input type="number" min={0} placeholder="—" value={minProtein} onChange={(e) => setMinProtein(e.target.value)} /></label>
       </div>
       {meal && !norm && <p className="muted small">Заполните профиль, чтобы рецепты подбирались под калории приёма пищи.</p>}
+      {meal && norm && left !== null && (
+        <p className="muted small">
+          {day.kcal > 0 ? <>Сегодня съедено {Math.round(day.kcal)} ккал, осталось {Math.max(0, left)}. </> : null}
+          {res?.kcal_range && <>Подбираю {MEAL_RU[meal].toLowerCase()} на {res.kcal_range[0] ? Math.round(res.kcal_range[0]) : 0}–{Math.round(res.kcal_range[1] ?? 0)} ккал.</>}
+        </p>
+      )}
       {exclude.length > 0 && <p className="muted small">Без: {exclude.join(', ')} (из профиля)</p>}
 
       {!products.length && <p className="empty">Отметьте продукты в холодильнике — и здесь появятся рецепты.</p>}
@@ -129,7 +164,6 @@ export function RecipesPanel({ products, staples, exclude, norm, liked, onLike, 
         <>
           <p className={`summary ${busy ? 'stale' : ''}`}>
             Подходит <b>{res.n_candidates.toLocaleString('ru')}</b> · без покупок <b>{res.n_cook_now.toLocaleString('ru')}</b>
-            {res.kcal_range && <> · {res.kcal_range[0] ? Math.round(res.kcal_range[0]) : 0}–{Math.round(res.kcal_range[1] ?? 0)} ккал</>}
           </p>
           {res.buy_one.length > 0 && (
             <div className="buy-one">
@@ -152,12 +186,15 @@ export function RecipesPanel({ products, staples, exclude, norm, liked, onLike, 
         </>
       )}
 
-      {open && <RecipeModal r={open} liked={!!liked[open.id]} onLike={() => onLike(open)} onClose={() => setOpen(null)} />}
+      {open && <RecipeModal r={open} liked={!!liked[open.id]} onLike={() => onLike(open)} onClose={() => setOpen(null)}
+        defaultMeal={meal || props.defaultMeal} onCook={props.onCook} />}
     </div>
   )
 }
 
-export function LikedList({ liked, onLike, products, staples }: { liked: Liked; onLike: (r: Recipe) => void; products: string[]; staples: string[] }) {
+export function LikedList({ liked, onLike, products, staples, defaultMeal, onCook }: CookProps & {
+  liked: Liked; onLike: (r: Recipe) => void; products: string[]; staples: string[]
+}) {
   const [open, setOpen] = useState<RecipeDetails | null>(null)
   const list = Object.values(liked).sort((a, b) => b.liked_at - a.liked_at)
   if (!list.length) return <p className="empty">Нажимайте ♥ на рецептах, которые понравились. Позже по ним будут рекомендации.</p>
@@ -165,15 +202,20 @@ export function LikedList({ liked, onLike, products, staples }: { liked: Liked; 
   return (
     <>
       <div className="grid">
-        {list.map((r) => <RecipeCard key={r.id} r={r} liked onLike={() => onLike(r)} onOpen={() => show(r.id)} />)}
+        {list.map((r) => <RecipeCard key={r.id} r={{ ...r, used: r.used ?? [], substitutions: r.substitutions ?? [] }}
+          liked onLike={() => onLike(r)} onOpen={() => show(r.id)} />)}
       </div>
-      {open && <RecipeModal r={open} liked={!!liked[open.id]} onLike={() => onLike(open)} onClose={() => setOpen(null)} />}
+      {open && <RecipeModal r={open} liked={!!liked[open.id]} onLike={() => onLike(open)} onClose={() => setOpen(null)}
+        defaultMeal={defaultMeal} onCook={onCook} />}
     </>
   )
 }
 
-function RecipeModal({ r, liked, onLike, onClose }: { r: RecipeDetails; liked: boolean; onLike: () => void; onClose: () => void }) {
+function RecipeModal({ r, liked, onLike, onClose, defaultMeal, onCook }: CookProps & {
+  r: RecipeDetails; liked: boolean; onLike: () => void; onClose: () => void
+}) {
   const missing = new Set(r.missing.map((m) => m.en))
+  const subs = Object.fromEntries(r.substitutions.map((s) => [s.missing.en, s.use.ru]))
   useEffect(() => {
     const esc = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
     window.addEventListener('keydown', esc)
@@ -197,15 +239,21 @@ function RecipeModal({ r, liked, onLike, onClose }: { r: RecipeDetails; liked: b
           </div>
           <Macros r={r} />
           <p className="muted small">КБЖУ на порцию — из базы Food.com.</p>
+          <CookButton recipe={r} defaultMeal={defaultMeal} onCook={onCook} />
           {r.description && <p className="desc">{r.description}</p>}
           <h3>Ингредиенты</h3>
           <ul className="ingredients">
-            {r.ingredients.map((i) => (
-              <li key={i.en} className={missing.has(i.en) ? 'missing' : ''}>
-                {i.ru}{i.ru !== i.en && <small> · {i.en}</small>}
-                {missing.has(i.en) && <em>докупить</em>}
-              </li>
-            ))}
+            {r.ingredients.map((i) => {
+              const status = missing.has(i.en) ? 'buy' : subs[i.en] ? 'sub' : 'have'
+              return (
+                <li key={i.en} className={status}>
+                  <span className="dot" />
+                  {i.ru}{i.ru !== i.en && <small> · {i.en}</small>}
+                  {status === 'buy' && <em>докупить</em>}
+                  {status === 'sub' && <em>→ {subs[i.en]}</em>}
+                </li>
+              )
+            })}
           </ul>
           <h3>Шаги</h3>
           <p className="muted small">Оригинал на английском. По-русски перескажет Ассистент.</p>
