@@ -269,6 +269,27 @@ class RecipeIndex:
         head = words(item.replace("_", " "))[-1:]
         return bool(head) and head[0] in self._title_words(row)
 
+    def ingredient_keys(self, row: int) -> list[str]:
+        """For every ingredient string of the recipe: the name explain() uses for it.
+        Strings of staples / pantry / other are kept; the rest belong to a detector class ("roma tomato" -> "tomato")."""
+        r = self.df.iloc[row]
+        ingr = list(r["ingredients"])
+        rest = set(r["staples"]) | set(r["pantry"]) | set(r["other"])
+        keys = {i: i for i in ingr if i in rest}
+        left = [c for c in r["classes"]]
+        for i in ingr:                                   # by words: "cherry tomatoes" contains "tomato"
+            if i in keys:
+                continue
+            for c in left:
+                if contains(words(i), words(c.replace("_", " "))):
+                    keys[i] = c
+                    left.remove(c)
+                    break
+        free = [i for i in ingr if i not in keys]        # synonyms ("scallions" -> green_onion): pair the leftovers
+        if len(free) == len(left) == 1:
+            keys[free[0]] = left[0]
+        return [keys.get(i, i) for i in ingr]
+
     def explain(self, row: int, h: np.ndarray, cov: np.ndarray, cov_own: np.ndarray, use: dict[str, str]) -> dict:
         """What the recipe takes from the user's own products, what can be replaced and what to buy.
         cov_own: coverage by the user's products only (without the cabinet)."""

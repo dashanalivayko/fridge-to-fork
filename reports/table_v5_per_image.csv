@@ -1,0 +1,25 @@
+фото,нашла,лишнее,пропустила
+table_001,tomato,banana,"apple, cabbage, carrot, chili_pepper, cucumber, garlic, green_onion, mushroom, potato, pumpkin, zucchini"
+table_002,"apple, bell_pepper, orange, tomato",,"avocado, banana, blueberry, bok_choy, cabbage, carrot, chili_pepper, eggplant, garlic, green_onion, lemon, lettuce, lime, mushroom, strawberry"
+table_003,"bell_pepper, broccoli, cabbage, carrot, orange, tomato",,"apple, avocado, chicken, chili_pepper, egg, fish, garlic, lemon, onion, pork, strawberry"
+table_004,,,"cheese, ham, prawn, tomato"
+table_005,orange,,"apple, banana"
+table_006,"bell_pepper, carrot, potato, tomato",,"cabbage, cucumber, eggplant, garlic, onion, zucchini"
+table_007,"bell_pepper, tomato",,"apple, chili_pepper, cucumber, garlic, onion"
+table_008,orange,,"blueberry, lemon"
+table_009,milk,"apple, orange",
+table_010,"broccoli, cabbage",,cauliflower
+table_011,"cheese, tomato",,"garlic, milk"
+table_012,"apple, cabbage, lemon",,"beans, carrot, chicken, egg, fish, milk, onion, potato, rice"
+table_013,bell_pepper,"broccoli, carrot","beans, egg, lettuce, noodles, tomato"
+table_014,tomato,,"beef, chili_pepper, garlic, lemon, onion"
+table_015,,,"bread, milk"
+table_016,,,bread
+table_017,bread,,
+table_018,tomato,,"beef, bell_pepper, mushroom, onion"
+table_019,"broccoli, carrot, tomato",,"bell_pepper, chili_pepper, green_onion, mushroom, potato, radish"
+table_020,"fish, orange",,"apple, beef, bell_pepper, bread, cheese, egg, green_onion, lettuce, milk, mushroom, noodles, onion, potato, tomato"
+table_021,"apple, orange",,"avocado, banana"
+table_023,"apple, tomato",cabbage,"carrot, cheese, fish, lettuce, mushroom"
+table_024,"bell_pepper, carrot, tomato",,"apple, blueberry, broccoli, lemon, orange, potato, strawberry, zucchini"
+table_025,,,"apple, avocado, carrot, cucumber, egg, onion, potato, radish, tomato"

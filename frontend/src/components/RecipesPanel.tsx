@@ -25,6 +25,8 @@ interface Props extends CookProps {
   onAddProduct: (en: string, ru: string) => void
 }
 
+const PAGE = 12
+const MAX_SHOWN = 200   // backend limit for top_k
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 const opt = (s: string) => (s.trim() ? Number(s) : null)
 
@@ -91,6 +93,7 @@ export function RecipesPanel(props: Props) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [open, setOpen] = useState<RecipeDetails | null>(null)
+  const [shown, setShown] = useState(PAGE)
 
   const req: RecipesRequest = {
     products, staples, exclude,
@@ -100,11 +103,15 @@ export function RecipesPanel(props: Props) {
     max_minutes: opt(maxMinutes),
     min_protein_g: opt(minProtein),
     max_kcal: opt(maxKcal),
-    top_k: 12,
+    top_k: shown,
     eaten_kcal: Math.round(day.kcal),
     eaten_meals: day.meals,
   }
   const key = JSON.stringify(req)
+  const filtersKey = JSON.stringify({ ...req, top_k: 0 })
+
+  // new products or filters: start again from the first page
+  useEffect(() => setShown(PAGE), [filtersKey])
 
   useEffect(() => {
     if (!products.length) return
@@ -183,6 +190,11 @@ export function RecipesPanel(props: Props) {
               <RecipeCard key={r.id} r={r} liked={!!liked[r.id]} onLike={() => onLike(r)} onOpen={() => show(r.id)} />
             ))}
           </div>
+          {res.recipes.length >= shown && shown < Math.min(res.n_candidates, MAX_SHOWN) && (
+            <button className="more" disabled={busy} onClick={() => setShown((n) => Math.min(n + PAGE, MAX_SHOWN))}>
+              {busy ? 'Загружаю…' : 'Показать ещё'}
+            </button>
+          )}
         </>
       )}
 
@@ -244,13 +256,14 @@ function RecipeModal({ r, liked, onLike, onClose, defaultMeal, onCook }: CookPro
           <h3>Ингредиенты</h3>
           <ul className="ingredients">
             {r.ingredients.map((i) => {
-              const status = missing.has(i.en) ? 'buy' : subs[i.en] ? 'sub' : 'have'
+              const k = i.key ?? i.en
+              const status = missing.has(k) ? 'buy' : subs[k] ? 'sub' : 'have'
               return (
                 <li key={i.en} className={status}>
                   <span className="dot" />
                   {i.ru}{i.ru !== i.en && <small> · {i.en}</small>}
                   {status === 'buy' && <em>докупить</em>}
-                  {status === 'sub' && <em>→ {subs[i.en]}</em>}
+                  {status === 'sub' && <em>→ {subs[k]}</em>}
                 </li>
               )
             })}

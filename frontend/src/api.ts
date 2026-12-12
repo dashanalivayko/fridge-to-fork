@@ -87,7 +87,7 @@ export interface Substitution {
 
 export interface RecipeDetails extends Recipe {
   description: string
-  ingredients: Item[]
+  ingredients: (Item & { key: string })[]   // key: name used in missing / substitutions
   steps: string[]
 }
 

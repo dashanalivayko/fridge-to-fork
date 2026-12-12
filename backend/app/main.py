@@ -19,7 +19,7 @@ from .detector import Detector
 from .labels_ru import CLASS_RU, PANTRY_RU, build_lookup, ru_name
 from .recipe_search import (MEAL_EXCLUDE_TAGS, MEAL_PREFER_TAGS, MEAL_SHARE, RecipeIndex, daily_calories, meal_calories,
                             meal_window)
-from .schemas import (ChatRequest, ChatResponse, Detection, MissingItem, NormResponse, Product, PantryItem, Profile,
+from .schemas import (ChatRequest, ChatResponse, Detection, Ingredient, MissingItem, NormResponse, Product, PantryItem, Profile,
                       Recipe, RecipeDetails, RecipesRequest, RecipesResponse, RecognizeResponse, Substitution, Suggestion,
                       VocabItem)
 
@@ -32,7 +32,9 @@ async def lifespan(app: FastAPI):
     t0 = time.time()
     state["index"] = RecipeIndex.from_files(config.RECIPES_PKL, config.STAPLES_JSON, config.SUBSTITUTES)
     state["row_of"] = {int(i): r for r, i in enumerate(state["index"].df["id"])}
-    state["detector"] = Detector(config.DETECTOR_PATH, config.DEVICE, config.IMGSZ)
+    state["detector"] = {"table": Detector(config.DETECTOR_PATH, config.DEVICE, config.IMGSZ)}
+    state["detector"]["fridge"] = (state["detector"]["table"] if config.DETECTOR_PATH_FRIDGE == config.DETECTOR_PATH
+                                   else Detector(config.DETECTOR_PATH_FRIDGE, config.DEVICE, config.IMGSZ))
     state["lookup"] = build_lookup()
     index = state["index"]
 
@@ -43,7 +45,7 @@ async def lifespan(app: FastAPI):
     state["pantry"] = sorted([PantryItem(key=k, name_ru=PANTRY_RU.get(k, k), n_recipes=n_recipes(k),
                                          group="staple" if k in index.staples else "pantry")
                               for k in index.staples + index.pantry], key=lambda p: -p.n_recipes)
-    print(f"ready in {time.time() - t0:.0f} s: {len(state['index'].df)} recipes, detector {config.DETECTOR_PATH}")
+    print(f"ready in {time.time() - t0:.0f} s: {len(state['index'].df)} recipes, detectors fridge {config.DETECTOR_PATH_FRIDGE}, table {config.DETECTOR_PATH}")
     yield
     state.clear()
 
@@ -96,7 +98,7 @@ def staples_arg(staples: list[str] | None):
 @app.get("/health")
 def health() -> dict:
     return {"status": "ok", "llm_loaded": "llm" in state, "llm_enabled": config.LLM_ENABLED,
-            "detector": str(config.DETECTOR_PATH)}
+            "detector": str(config.DETECTOR_PATH), "detector_fridge": str(config.DETECTOR_PATH_FRIDGE)}
 
 
 @app.get("/vocab", response_model=list[VocabItem])
@@ -128,7 +130,7 @@ async def recognize(image: UploadFile = File(...), mode: str = Form("fridge")):
     except Exception:
         raise HTTPException(400, "Не удалось открыть фото. Подойдут JPG, PNG или HEIC.")
     conf = config.CONF_FRIDGE if mode == "fridge" else config.CONF_TABLE
-    det = state["detector"].detect(im, conf)
+    det = state["detector"][mode].detect(im, conf, tile_conf=None if mode == "fridge" else config.TILE_CONF_TABLE)
     return RecognizeResponse(
         width=im.width, height=im.height, mode=mode, threshold=conf,
         detections=[Detection(label_ru=ru_name(d["label"]), **d) for d in det],
@@ -174,7 +176,9 @@ def recipe(recipe_id: int, req: RecipesRequest):
     e = index.explain(row, h, cov, cov_own, use)
     base = to_recipe(r, e["used"], e["buy"], e["subs"])
     return RecipeDetails(**base.model_dump(), description=" ".join(str(r["description"]).split()),
-                         ingredients=[item(i) for i in r["ingredients"]], steps=list(r["steps"]))
+                         ingredients=[Ingredient(en=i, ru=ru_name(i), key=k)
+                                      for i, k in zip(r["ingredients"], index.ingredient_keys(row))],
+                         steps=list(r["steps"]))
 
 
 def rag_parts():

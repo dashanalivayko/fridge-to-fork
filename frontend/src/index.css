@@ -296,6 +296,11 @@ input::placeholder { color: #b7b0aa; }
 .stale { opacity: .55; transition: opacity .2s; }
 .buy-one { margin: 8px 0 14px; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; margin-top: 10px; }
+.more {
+  display: block; width: 100%; margin: 14px 0 4px; padding: 12px; border: 1px solid var(--line); border-radius: 14px;
+  background: #fff; color: var(--accent-dark); font-weight: 600; transition: border-color .15s, background .15s;
+}
+.more:hover:not(:disabled) { border-color: var(--accent); background: var(--accent-soft); }
 .recipe {
   background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; cursor: pointer;
   display: flex; flex-direction: column; gap: 6px; transition: transform .15s, box-shadow .2s, border-color .2s;

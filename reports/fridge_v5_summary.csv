@@ -1,0 +1,19 @@
+модель,набор,классов,AP50,AP50-95,AP50 54 класса,мс/картинка
+small_v5_teacher,our_test,45,0.903,0.685,0.903,2.034
+small_v5_teacher,aicook,21,0.972,0.644,0.972,3.437
+small_v5_teacher,fif_test,19,0.57,0.454,0.57,2.658
+small_v5_teacher,v2a_test,19,0.421,0.276,0.421,3.557
+small_v5_teacher,fod,21,0.184,0.113,0.184,3.815
+small_v5_teacher,fo_test,10,0.869,0.737,0.884,4.145
+small_v5_teacher,fp,8,0.207,0.155,0.207,2.905
+small_v5_teacher,oi_test,22,0.513,0.396,0.513,2.024
+small_v5_teacher,fi_test,28,0.521,0.296,0.507,2.228
+small_fridge_v5,our_test,45,0.894,0.677,0.894,1.954
+small_fridge_v5,aicook,21,0.966,0.637,0.966,2.527
+small_fridge_v5,fif_test,19,0.568,0.458,0.568,3.282
+small_fridge_v5,v2a_test,19,0.414,0.278,0.414,3.146
+small_fridge_v5,fod,21,0.217,0.146,0.217,2.818
+small_fridge_v5,fo_test,10,0.895,0.756,0.904,3.462
+small_fridge_v5,fp,8,0.18,0.134,0.18,2.527
+small_fridge_v5,oi_test,22,0.515,0.409,0.515,1.832
+small_fridge_v5,fi_test,28,0.501,0.296,0.504,2.073

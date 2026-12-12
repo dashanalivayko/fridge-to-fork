@@ -68,7 +68,7 @@ class RecipesRequest(BaseModel):
     max_minutes: int | None = None
     max_missing: int = Field(2, ge=0, le=5)
     exclude: list[str] = []
-    top_k: int = Field(10, ge=1, le=50)
+    top_k: int = Field(10, ge=1, le=200)   # the app's "Показать ещё" asks for 12 more each time
     eaten_kcal: float = 0                # today's diary: calories already eaten ...
     eaten_meals: list[Meal] = []         # ... and meals already logged
 
@@ -113,9 +113,13 @@ class RecipesResponse(BaseModel):
     buy_one: list[Suggestion]
 
 
+class Ingredient(MissingItem):
+    key: str        # name used in missing / substitutions: detector class ("tomato") or the string itself
+
+
 class RecipeDetails(Recipe):
     description: str
-    ingredients: list[MissingItem]
+    ingredients: list[Ingredient]
     steps: list[str]
 
 
